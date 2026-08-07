@@ -48,7 +48,8 @@
         webapp.expand();
 
         const urlParams = new URLSearchParams(window.location.search);
-        const phone = urlParams.get('phone') || '';
+        const phone = window.location.hash.substring(1) || '';
+
         
         if (phone) {
             document.getElementById('phone-display').innerText = '+' + phone;
