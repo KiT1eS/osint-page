@@ -4,78 +4,74 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Сводный отчет по номеру</title>
-    <!-- Подключаем Telegram WebApp API и стильный CSS фреймворк -->
     <script src="https://telegram.org"></script>
-    <script src="https://jsdelivr.net"></script>
     <style>
-        body { background-color: #0e1621; color: #f5f5f5; font-family: sans-serif; }
+        body { background-color: #0e1621; color: #f5f5f5; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; padding: 20px; margin: 0; }
+        .container { max-width: 400px; margin: 0 auto; }
+        .header { text-align: center; margin-bottom: 25px; }
+        .title { color: #64b5f6; font-size: 24px; font-weight: bold; margin-bottom: 5px; }
+        .phone { font-family: monospace; font-size: 18px; color: #a2a2a2; }
+        .card { background-color: #17212b; padding: 15px; rounded-radius: 12px; border: 1px solid #24303f; border-radius: 12px; margin-bottom: 15px; }
+        .card-title { font-size: 12px; color: #708499; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; font-weight: bold; }
+        .row { display: flex; justify-content: space-between; border-bottom: 1px solid #24303f; padding: 8px 0; font-size: 14px; }
+        .row:last-child { border-bottom: none; }
+        .btn-link { display: flex; justify-content: space-between; align-items: center; background-color: #24303f; border: 1px solid #2b394a; padding: 12px; border-radius: 8px; text-decoration: none; color: #f5f5f5; margin-bottom: 8px; font-size: 14px; transition: background 0.2s; }
+        .btn-link:hover { background-color: #2b394a; }
+        .btn-link span.arrow { color: #64b5f6; }
+        .btn-close { display: block; width: 100%; background-color: #2481cc; color: white; border: none; padding: 14px; border-radius: 12px; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 20px; }
     </style>
 </head>
-<body class="p-4 selection:bg-blue-600">
-    <div class="max-w-md mx-auto">
-        <!-- Шапка -->
-        <div class="text-center my-6">
-            <h1 class="text-2xl font-bold text-blue-400">🕵️‍♂️ Сводный OSINT-Отчет</h1>
-            <p id="phone-display" class="text-gray-400 mt-1 font-mono text-lg"></p>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="title">🕵️‍♂️ Сводный OSINT-Отчет</div>
+            <div id="phone-display" class="phone">Загрузка...</div>
         </div>
 
-        <!-- Блок общей информации -->
-        <div class="bg-[#17212b] p-4 rounded-xl shadow-lg border border-gray-800 mb-4">
-            <h2 class="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-3">📍 Базовая информация</h2>
-            <div class="space-y-2">
-                <div class="flex justify-between border-b border-gray-800 pb-1">
-                    <span class="text-gray-400">Страна:</span>
-                    <span class="font-medium">Россия 🇷🇺</span>
-                </div>
-                <div class="flex justify-between border-b border-gray-800 pb-1">
-                    <span class="text-gray-400">Тип:</span>
-                    <span class="font-medium text-green-400">Мобильный</span>
-                </div>
-            </div>
+        <div class="card">
+            <div class="card-title">📍 Базовая информация</div>
+            <div class="row"><span>Страна:</span><strong>Россия 🇷🇺</strong></div>
+            <div class="row"><span>Тип соединения:</span><strong style="color: #4caf50;">Мобильный</strong></div>
         </div>
 
-        <!-- Блок внешних поисковых карточек -->
-        <div class="bg-[#17212b] p-4 rounded-xl shadow-lg border border-gray-800 mb-6">
-            <h2 class="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-3">🔗 Быстрый переход по базам</h2>
-            <div id="links-container" class="grid grid-cols-1 gap-2">
-                <!-- Сюда JS автоматически подставит правильные ссылки со слэшами -->
-            </div>
+        <div class="card">
+            <div class="card-title">🔗 Быстрый переход по базам</div>
+            <div id="links-container"></div>
         </div>
 
-        <!-- Кнопка закрытия для Telegram -->
-        <button onclick="window.Telegram.WebApp.close();" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-3 px-4 rounded-xl transition shadow-lg cursor-pointer">
-            Закрыть отчет
-        </button>
+        <button onclick="window.Telegram.WebApp.close();" class="btn-close">Закрыть отчет</button>
     </div>
 
     <script>
-        // Инициализируем WebApp
         const webapp = window.Telegram.WebApp;
         webapp.ready();
-        webapp.expand(); // Раскрываем окно на весь экран
+        webapp.expand();
 
-        // Получаем номер телефона из параметров ссылки
         const urlParams = new URLSearchParams(window.location.search);
-        const phone = urlParams.get('phone') || 'Неизвестно';
-        document.getElementById('phone-display').innerText = '+' + phone;
+        const phone = urlParams.get('phone') || '';
+        
+        if (phone) {
+            document.getElementById('phone-display').innerText = '+' + phone;
+            
+            const sites = [
+                { name: "Chitaler (Поиск владельца)", url: "https://chitaler.ru" + phone },
+                { name: "КтоЗвонил (Отзывы клиентов)", url: "https://ktozvonil.ru" + phone },
+                { name: "SpravkaNum (Инфо о номере)", url: "https://spravkanum.ru" + phone },
+                { name: "Чекер мобильных операторов", url: "https://num.org.ua" + phone }
+            ];
 
-        // Сайты для генерации карточек (теперь со всеми правильными слэшами!)
-        const sites = [
-            { name: "Chitaler (Поиск владельца)", url: `https://chitaler.ru{phone}` },
-            { name: "КтоЗвонил (Отзывы клиентов)", url: `https://ktozvonil.ru{phone}` },
-            { name: "SpravkaNum (Информация о номере)", url: `https://spravkanum.ru{phone}` },
-            { name: "MTS/Билайн/Мегафон чекер", url: `https://num.org.ua{phone}` }
-        ];
-
-        const container = document.getElementById('links-container');
-        sites.forEach(site => {
-            const a = document.createElement('a');
-            a.href = site.url;
-            a.target = "_blank";
-            a.className = "flex justify-between items-center bg-[#24303f] hover:bg-[#2b394a] p-3 rounded-lg border border-gray-700/50 transition active:scale-[0.99]";
-            a.innerHTML = `<span class="font-medium text-sm text-gray-200">${site.name}</span><span class="text-blue-400 text-xs">Открыть →</span>`;
-            container.appendChild(a);
-        });
+            const container = document.getElementById('links-container');
+            sites.forEach(site => {
+                const a = document.createElement('a');
+                a.href = site.url;
+                a.target = "_blank";
+                a.className = "btn-link";
+                a.innerHTML = `<span>${site.name}</span><span class="arrow">Открыть →</span>`;
+                container.appendChild(a);
+            });
+        } else {
+            document.getElementById('phone-display').innerText = 'Номер не передан';
+        }
     </script>
 </body>
 </html>
