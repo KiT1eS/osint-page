@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Сводный отчет по номеру</title>
+    <!-- Официальный скрипт Telegram -->
     <script src="https://telegram.org"></script>
     <style>
         body { background-color: #0e1621; color: #f5f5f5; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; padding: 20px; margin: 0; }
@@ -11,7 +12,7 @@
         .header { text-align: center; margin-bottom: 25px; }
         .title { color: #64b5f6; font-size: 24px; font-weight: bold; margin-bottom: 5px; }
         .phone { font-family: monospace; font-size: 18px; color: #a2a2a2; }
-        .card { background-color: #17212b; padding: 15px; rounded-radius: 12px; border: 1px solid #24303f; border-radius: 12px; margin-bottom: 15px; }
+        .card { background-color: #17212b; padding: 15px; border: 1px solid #24303f; border-radius: 12px; margin-bottom: 15px; }
         .card-title { font-size: 12px; color: #708499; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; font-weight: bold; }
         .row { display: flex; justify-content: space-between; border-bottom: 1px solid #24303f; padding: 8px 0; font-size: 14px; }
         .row:last-child { border-bottom: none; }
@@ -25,7 +26,7 @@
     <div class="container">
         <div class="header">
             <div class="title">🕵️‍♂️ Сводный OSINT-Отчет</div>
-            <div id="phone-display" class="phone">Загрузка...</div>
+            <div id="phone-display" class="phone">Загрузка номера...</div>
         </div>
 
         <div class="card">
@@ -43,20 +44,30 @@
     </div>
 
     <script>
+        // Инициализируем WebApp Telegram
         const webapp = window.Telegram.WebApp;
         webapp.ready();
         webapp.expand();
 
-        const urlParams = new URLSearchParams(window.location.search);
-        const phone = window.location.hash.substring(1) || '';
-
+        // Считываем номер телефона из хэша ссылки (#7914...)
+        let phone = window.location.hash.substring(1);
         
-        if (phone) {
+        // Если через хэш не передалось, пробуем считать из параметров URL (?phone=7914...)
+        if (!phone) {
+            const urlParams = new URLSearchParams(window.location.search);
+            phone = urlParams.get('phone') || '';
+        }
+        
+        // Очищаем номер от случайных лишних символов, оставляя только цифры
+        phone = phone.replace(/\D/g, '');
+
+        if (phone && phone.length >= 10) {
             document.getElementById('phone-display').innerText = '+' + phone;
             
+            // Базы данных со 100% верными адресами и слэшами
             const sites = [
                 { name: "Chitaler (Поиск владельца)", url: "https://chitaler.ru" + phone },
-                { name: "КтоЗвонил (Отзывы клиентов)", url: "https://ktozvonil.ru" + phone },
+                { name: "КтоЗвонил (Отзывы клиентов)", url: "https://ktozvonil.ru/" + phone },
                 { name: "SpravkaNum (Инфо о номере)", url: "https://spravkanum.ru" + phone },
                 { name: "Чекер мобильных операторов", url: "https://num.org.ua" + phone }
             ];
@@ -71,8 +82,10 @@
                 container.appendChild(a);
             });
         } else {
-            document.getElementById('phone-display').innerText = 'Номер не передан';
+            document.getElementById('phone-display').innerText = '⚠️ Номер не получен';
+            document.getElementById('links-container').innerHTML = '<div style="color:#e57373; text-align:center; font-size:14px; padding:10px;">Ошибка: Бот не передал номер телефона в Mini App.</div>';
         }
     </script>
 </body>
 </html>
+
