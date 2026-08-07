@@ -1,91 +1,49 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Сводный отчет по номеру</title>
-    <!-- Официальный скрипт Telegram -->
-    <script src="https://telegram.org"></script>
-    <style>
-        body { background-color: #0e1621; color: #f5f5f5; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; padding: 20px; margin: 0; }
-        .container { max-width: 400px; margin: 0 auto; }
-        .header { text-align: center; margin-bottom: 25px; }
-        .title { color: #64b5f6; font-size: 24px; font-weight: bold; margin-bottom: 5px; }
-        .phone { font-family: monospace; font-size: 18px; color: #a2a2a2; }
-        .card { background-color: #17212b; padding: 15px; border: 1px solid #24303f; border-radius: 12px; margin-bottom: 15px; }
-        .card-title { font-size: 12px; color: #708499; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; font-weight: bold; }
-        .row { display: flex; justify-content: space-between; border-bottom: 1px solid #24303f; padding: 8px 0; font-size: 14px; }
-        .row:last-child { border-bottom: none; }
-        .btn-link { display: flex; justify-content: space-between; align-items: center; background-color: #24303f; border: 1px solid #2b394a; padding: 12px; border-radius: 8px; text-decoration: none; color: #f5f5f5; margin-bottom: 8px; font-size: 14px; transition: background 0.2s; }
-        .btn-link:hover { background-color: #2b394a; }
-        .btn-link span.arrow { color: #64b5f6; }
-        .btn-close { display: block; width: 100%; background-color: #2481cc; color: white; border: none; padding: 14px; border-radius: 12px; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 20px; }
-    </style>
-</head>
-<body>
-    <div class="container">
-        <div class="header">
-            <div class="title">🕵️‍♂️ Сводный OSINT-Отчет</div>
-            <div id="phone-display" class="phone">Загрузка номера...</div>
-        </div>
+import asyncio
+import logging
+from aiogram import Bot, Dispatcher, types
+from aiogram.client.default import DefaultBotProperties
+from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
+from aiogram.exceptions import TelegramNetworkError
 
-        <div class="card">
-            <div class="card-title">📍 Базовая информация</div>
-            <div class="row"><span>Страна:</span><strong>Россия 🇷🇺</strong></div>
-            <div class="row"><span>Тип соединения:</span><strong style="color: #4caf50;">Мобильный</strong></div>
-        </div>
+# 🛠 Вставьте сюда ваш настоящий токен от @BotFather между кавычками
+TOKEN = "8817926665:AAFi_YourActualTokenFromBotFatherHere"
 
-        <div class="card">
-            <div class="card-title">🔗 Быстрый переход по базам</div>
-            <div id="links-container"></div>
-        </div>
+bot = Bot(token=TOKEN, default=DefaultBotProperties(parse_mode="Markdown"))
+dp = Dispatcher()
 
-        <button onclick="window.Telegram.WebApp.close();" class="btn-close">Закрыть отчет</button>
-    </div>
+@dp.message()
+async def process_phone(message: types.Message):
+    phone = "".join(filter(str.isdigit, message.text))
+    
+    if len(phone) < 10:
+        await message.answer("⚠️ Пожалуйста, отправьте корректный номер телефона.")
+        return
 
-    <script>
-        // Инициализируем WebApp Telegram
-        const webapp = window.Telegram.WebApp;
-        webapp.ready();
-        webapp.expand();
+    kb = InlineKeyboardMarkup(inline_keyboard=[
+        [
+            InlineKeyboardButton(
+                text="🕵️‍♂️ Пробить номер на Num Org",
+                url=f"https://num.org.ua{phone}"
+            )
+        ]
+    ])
+    
+    await message.answer(
+        f"🔍 Полный анализ номера `+{phone}` подготовлен.\n\n"
+        f"Нажмите на кнопку ниже, чтобы открыть карточку пробива в браузере:",
+        reply_markup=kb
+    )
 
-        // Считываем номер телефона из хэша ссылки (#7914...)
-        let phone = window.location.hash.substring(1);
-        
-        // Если через хэш не передалось, пробуем считать из параметров URL (?phone=7914...)
-        if (!phone) {
-            const urlParams = new URLSearchParams(window.location.search);
-            phone = urlParams.get('phone') || '';
-        }
-        
-        // Очищаем номер от случайных лишних символов, оставляя только цифры
-        phone = phone.replace(/\D/g, '');
+async def start_telegram_polling():
+    while True:
+        try:
+            print("🤖 Бот успешно запущен на сервере Render!")
+            await dp.start_polling(bot)
+        except (TelegramNetworkError, Exception) as e:
+            print(f"❌ Ошибка: {e}. Повтор через 10 секунд...")
+            await asyncio.sleep(10)
 
-        if (phone && phone.length >= 10) {
-            document.getElementById('phone-display').innerText = '+' + phone;
-            
-            // Базы данных со 100% верными адресами и слэшами
-            const sites = [
-                { name: "Chitaler (Поиск владельца)", url: "https://chitaler.ru" + phone },
-                { name: "КтоЗвонил (Отзывы клиентов)", url: "https://ktozvonil.ru/" + phone },
-                { name: "SpravkaNum (Инфо о номере)", url: "https://spravkanum.ru" + phone },
-                { name: "Чекер мобильных операторов", url: "https://num.org.ua" + phone }
-            ];
-
-            const container = document.getElementById('links-container');
-            sites.forEach(site => {
-                const a = document.createElement('a');
-                a.href = site.url;
-                a.target = "_blank";
-                a.className = "btn-link";
-                a.innerHTML = `<span>${site.name}</span><span class="arrow">Открыть →</span>`;
-                container.appendChild(a);
-            });
-        } else {
-            document.getElementById('phone-display').innerText = '⚠️ Номер не получен';
-            document.getElementById('links-container').innerHTML = '<div style="color:#e57373; text-align:center; font-size:14px; padding:10px;">Ошибка: Бот не передал номер телефона в Mini App.</div>';
-        }
-    </script>
-</body>
-</html>
+if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO)
+    asyncio.run(start_telegram_polling())
 
